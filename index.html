@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>B1+ Grammar: Past vs. Perfect</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f3f4f6; touch-action: manipulation; }
+        .fade-in { animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        .correct-anim { animation: pulseGreen 0.5s; }
+        .wrong-anim { animation: shakeRed 0.4s; }
+
+        @keyframes pulseGreen {
+            0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7); }
+            70% { transform: scale(1.02); box-shadow: 0 0 0 10px rgba(34, 197, 94, 0); }
+            100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+        }
+
+        @keyframes shakeRed {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        /* Softboard specific: Larger touch targets */
+        .touch-target {
+            min-height: 48px;
+            min-width: 48px;
+        }
+        
+        input {
+            font-size: 1.1rem; /* Larger text for softboard reading */
+        }
+    </style>
+</head>
+<body class="text-slate-800 h-screen flex flex-col overflow-hidden select-none">
+
+    <!-- Header -->
+    <header class="bg-indigo-700 text-white shadow-lg z-10 flex-shrink-0">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center gap-4">
+                <!-- Logo -->
+                <img src="pdhub-logo.png" alt="PDHub Logo" class="h-14 w-auto bg-white rounded-lg p-1 shadow-sm" onerror="this.src='https://placehold.co/100x100?text=PDHub'">
+                <div>
+                    <h1 class="text-2xl font-bold tracking-tight">Grammar<span class="text-indigo-300">Master</span> B1+</h1>
+                    <p class="text-sm text-indigo-200">Simple Past vs. Present Perfect</p>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-4">
+                 <!-- Books Icon (moved to right) -->
+                 <div class="hidden md:flex w-12 h-12 bg-indigo-500 rounded-lg items-center justify-center shadow-inner text-indigo-100">
+                    <i class="fas fa-book-reader text-2xl"></i>
+                </div>
+                <!-- Score -->
+                <div class="flex items-center gap-2 bg-indigo-800 px-5 py-3 rounded-full text-base border border-indigo-600">
+                    <span><i class="fas fa-star text-yellow-400 mr-1"></i> Score: <span id="global-score" class="font-bold">0</span></span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Layout -->
+    <div class="flex-1 flex flex-col md:flex-row max-w-7xl mx-auto w-full overflow-hidden">
+        
+        <!-- Sidebar Navigation -->
+        <nav class="bg-white md:w-72 border-r border-slate-200 flex-shrink-0 flex md:flex-col overflow-x-auto md:overflow-y-auto z-20 shadow-md md:shadow-none">
+            <div class="p-4 space-y-3 flex md:block w-full min-w-max">
+                <!-- 1. Learn -->
+                <button onclick="switchTab('learn')" class="nav-btn w-full text-left px-5 py-4 rounded-xl flex items-center gap-4 hover:bg-slate-50 transition-colors text-indigo-700 bg-indigo-50 font-bold text-lg shadow-sm" id="btn-learn">
+                    <i class="fas fa-book-open w-6 text-center"></i>
+                    <span>The Rules</span>
+                </button>
+                 <!-- 2. Sort -->
+                 <button onclick="switchTab('sort')" class="nav-btn w-full text-left px-5 py-4 rounded-xl flex items-center gap-4 hover:bg-slate-50 transition-colors text-slate-600 text-lg font-medium" id="btn-sort">
+                    <i class="fas fa-filter w-6 text-center"></i>
+                    <span>Signal Sorter</span>
+                </button>
+                <!-- 3. Quiz -->
+                <button onclick="switchTab('quiz')" class="nav-btn w-full text-left px-5 py-4 rounded-xl flex items-center gap-4 hover:bg-slate-50 transition-colors text-slate-600 text-lg font-medium" id="btn-quiz">
+                    <i class="fas fa-check-circle w-6 text-center"></i>
+                    <span>MCQ Quiz</span>
+                </button>
+                <!-- 4. Write -->
+                <button onclick="switchTab('write')" class="nav-btn w-full text-left px-5 py-4 rounded-xl flex items-center gap-4 hover:bg-slate-50 transition-colors text-slate-600 text-lg font-medium" id="btn-write">
+                    <i class="fas fa-pen-nib w-6 text-center"></i>
+                    <span>Writer Mode</span>
+                </button>
+                <!-- 5. Transformations -->
+                <button onclick="switchTab('transform')" class="nav-btn w-full text-left px-5 py-4 rounded-xl flex items-center gap-4 hover:bg-slate-50 transition-colors text-slate-600 text-lg font-medium" id="btn-transform">
+                    <i class="fas fa-exchange-alt w-6 text-center"></i>
+                    <span>Transformations</span>
+                </button>
+            </div>
+        </nav>
+
+        <!-- Content Area -->
+        <main class="flex-1 overflow-y-auto p-4 md:p-8 relative bg-slate-50" id="main-scroll">
+            
+            <!-- SECTION: LEARN -->
+            <div id="view-learn" class="fade-in max-w-4xl mx-auto space-y-6">
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                    <h2 class="text-3xl font-bold text-slate-800 mb-6 flex items-center gap-3">
+                        <i class="fas fa-lightbulb text-yellow-500"></i> Core Differences
+                    </h2>
+                    <div class="grid md:grid-cols-2 gap-8">
+                        <!-- Simple Past -->
+                        <div class="bg-blue-50 p-6 rounded-xl border-2 border-blue-100">
+                            <h3 class="font-bold text-blue-800 text-xl mb-3 flex items-center gap-2">
+                                <i class="fas fa-calendar-check"></i> Simple Past
+                            </h3>
+                            <ul class="space-y-4 text-blue-900 text-base">
+                                <li>
+                                    <div class="font-bold">Finished time</div>
+                                    <div class="text-blue-700 ml-5 italic mt-1">"I <strong>visited</strong> Paris in 2010."</div>
+                                    <div class="text-blue-700 ml-5 italic">"She <strong>died</strong> two years ago."</div>
+                                </li>
+                                <li>
+                                    <div class="font-bold">No present connection</div>
+                                    <div class="text-blue-700 ml-5 italic mt-1">"I <strong>lost</strong> my keys." (I found them later).</div>
+                                </li>
+                                <li>
+                                    <div class="font-bold">Narration / Lists</div>
+                                    <div class="text-blue-700 ml-5 italic mt-1">"He <strong>woke</strong> up, <strong>ate</strong> breakfast, and <strong>left</strong>."</div>
+                                </li>
+                            </ul>
+                        </div>
+                        
+                        <!-- Present Perfect -->
+                        <div class="bg-emerald-50 p-6 rounded-xl border-2 border-emerald-100">
+                            <h3 class="font-bold text-emerald-800 text-xl mb-3 flex items-center gap-2">
+                                <i class="fas fa-hourglass-half"></i> Present Perfect
+                            </h3>
+                            <ul class="space-y-4 text-emerald-900 text-base">
+                                <li>
+                                    <div class="font-bold">Unfinished time / Life</div>
+                                    <div class="text-emerald-700 ml-5 italic mt-1">"I <strong>have visited</strong> Paris twice this year."</div>
+                                    <div class="text-emerald-700 ml-5 italic">"She <strong>has lived</strong> here for ages."</div>
+                                </li>
+                                <li>
+                                    <div class="font-bold">Result in present</div>
+                                    <div class="text-emerald-700 ml-5 italic mt-1">"I <strong>have lost</strong> my keys." (I can't enter now).</div>
+                                </li>
+                                <li>
+                                    <div class="font-bold">Recent / News (Just/Yet)</div>
+                                    <div class="text-emerald-700 ml-5 italic mt-1">"The Queen <strong>has given</strong> a speech."</div>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                    <div class="space-y-4">
+                        <div class="flex gap-4 items-start">
+                            <div class="bg-indigo-100 text-indigo-700 font-bold px-3 py-1 rounded text-sm uppercase mt-1">Tip</div>
+                            <p class="text-slate-600 text-lg">We often start a conversation with the <strong>Present Perfect</strong> to introduce a topic, then switch to <strong>Simple Past</strong> to give details.</p>
+                        </div>
+                        <div class="bg-slate-50 p-4 rounded-xl text-lg text-slate-700 italic border-l-4 border-indigo-500">
+                            A: "<strong>Have</strong> you ever <strong>been</strong> to Mexico?"<br>
+                            B: "Yes, I <strong>went</strong> there last year on my honeymoon. We <strong>stayed</strong> in Cancun."
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECTION: SORT (Signal Words) -->
+            <div id="view-sort" class="hidden fade-in max-w-5xl mx-auto">
+                <div class="mb-4 text-center">
+                    <h2 class="text-3xl font-bold text-slate-800">Signal Word Sorter</h2>
+                    <p class="text-lg text-slate-500">Tap a word to move it to the correct time bucket.</p>
+                </div>
+
+                <!-- Height reduced to h-72 (288px) to fit better on screen -->
+                <div class="grid md:grid-cols-2 gap-6 h-72">
+                    <!-- Bucket 1 -->
+                    <div id="bucket-past" class="bg-blue-50 rounded-2xl border-2 border-dashed border-blue-300 p-4 flex flex-col relative transition-colors active:bg-blue-100 cursor-pointer touch-target" onclick="handleBucketClick('past')">
+                        <div class="text-center mb-2">
+                            <i class="fas fa-calendar-check text-blue-500 text-2xl mb-1"></i>
+                            <h3 class="font-bold text-blue-800 text-lg">Simple Past</h3>
+                            <p class="text-xs text-blue-600">Finished Time</p>
+                        </div>
+                        <div class="flex-1 flex flex-wrap content-start gap-2 overflow-y-auto" id="container-past"></div>
+                    </div>
+
+                    <!-- Bucket 2 -->
+                    <div id="bucket-perfect" class="bg-emerald-50 rounded-2xl border-2 border-dashed border-emerald-300 p-4 flex flex-col relative transition-colors active:bg-emerald-100 cursor-pointer touch-target" onclick="handleBucketClick('perfect')">
+                        <div class="text-center mb-2">
+                            <i class="fas fa-hourglass-half text-emerald-500 text-2xl mb-1"></i>
+                            <h3 class="font-bold text-emerald-800 text-lg">Present Perfect</h3>
+                            <p class="text-xs text-emerald-600">Unfinished / Result</p>
+                        </div>
+                        <div class="flex-1 flex flex-wrap content-start gap-2 overflow-y-auto" id="container-perfect"></div>
+                    </div>
+                </div>
+
+                <!-- Word Bank -->
+                <div class="mt-6 bg-white p-4 rounded-2xl shadow-sm border border-slate-200 min-h-[120px]">
+                    <div id="word-bank" class="flex flex-wrap justify-center gap-3">
+                        <!-- Words injected here -->
+                    </div>
+                    <div id="sort-success" class="hidden text-center text-green-600 font-bold mt-4 text-xl">
+                        <i class="fas fa-check-circle"></i> All words sorted correctly!
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECTION: QUIZ (MCQ) -->
+            <div id="view-quiz" class="hidden fade-in max-w-3xl mx-auto h-full flex flex-col">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-2xl font-bold">Select the Correct Form</h2>
+                    <span class="text-lg font-mono text-slate-500" id="quiz-progress">1/15</span>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-lg border border-slate-200 flex-1 flex flex-col relative overflow-hidden min-h-[500px]">
+                    <div class="h-3 bg-slate-100 w-full">
+                        <div id="quiz-bar" class="h-full bg-indigo-600 transition-all duration-500" style="width: 10%"></div>
+                    </div>
+
+                    <div class="p-8 flex flex-col justify-center flex-1 overflow-y-auto">
+                        <p class="text-xl md:text-2xl font-medium text-slate-800 mb-8 leading-relaxed" id="quiz-question">
+                            Loading question...
+                        </p>
+
+                        <div class="grid gap-4" id="quiz-options">
+                            <!-- Options injected by JS -->
+                        </div>
+                    </div>
+
+                    <!-- Feedback Panel -->
+                    <div id="quiz-feedback" class="hidden absolute bottom-0 left-0 right-0 bg-white border-t border-slate-200 p-8 transform transition-transform duration-300 translate-y-full z-20 shadow-[0_-5px_20px_rgba(0,0,0,0.1)]">
+                        <div class="flex items-start gap-4">
+                            <div id="feedback-icon" class="text-3xl mt-1"></div>
+                            <div>
+                                <h4 class="font-bold text-xl" id="feedback-title">Correct!</h4>
+                                <p class="text-slate-600 text-lg mt-2" id="feedback-text">Explanation goes here.</p>
+                                <button onclick="nextQuizQuestion()" class="mt-4 px-8 py-3 bg-indigo-600 text-white rounded-xl hover:bg-indigo-700 text-lg font-bold transition-colors shadow-md active:transform active:scale-95">Next Question <i class="fas fa-arrow-right ml-2"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECTION: WRITE (Fill in Blanks) -->
+            <div id="view-write" class="hidden fade-in max-w-3xl mx-auto">
+                <div class="bg-white p-8 rounded-2xl shadow-lg border border-slate-200">
+                    <div class="flex justify-between items-center mb-8">
+                        <h2 class="text-2xl font-bold text-slate-800">Complete the Sentence</h2>
+                        <button onclick="resetWriteMode()" class="text-sm text-slate-500 hover:text-indigo-600 p-2"><i class="fas fa-redo"></i> Reset</button>
+                    </div>
+
+                    <div id="write-container" class="space-y-8">
+                        <!-- Questions injected here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECTION: TRANSFORMATIONS (FCE) -->
+            <div id="view-transform" class="hidden fade-in max-w-3xl mx-auto">
+                <div class="bg-white p-8 rounded-2xl shadow-lg border border-slate-200">
+                    <div class="mb-8">
+                        <h2 class="text-2xl font-bold text-slate-800">Key Word Transformations (FCE)</h2>
+                        <p class="text-base text-slate-500 mt-2">Complete the second sentence using the given word. Use between <strong>2 and 5</strong> words.</p>
+                    </div>
+                    
+                    <div id="transform-container" class="space-y-10">
+                        <!-- Transformations injected here -->
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-indigo-900 text-indigo-200 py-4 text-center text-sm w-full flex-shrink-0">
+        ✨✍️ Created by Panagiotis Domvros, English and Drama Teacher, All Rights Reserved ✍️✨
+    </footer>
+
+    <!-- Notification Toast (Top Right) -->
+    <div id="toast" class="fixed top-20 right-6 bg-slate-800 text-white px-6 py-4 rounded-xl shadow-2xl transform transition-transform duration-300 -translate-y-48 z-50 flex items-center gap-4 text-lg">
+        <i class="fas fa-info-circle text-2xl"></i>
+        <span id="toast-msg">Notification</span>
+    </div>
+
+<script>
+    // Helper to Normalize Answers (Smart Check)
+    function normalizeAnswer(str) {
+        if (!str) return '';
+        return str.toLowerCase()
+            .replace(/[.,!?;:]/g, '')     // remove punctuation
+            .replace(/\s+/g, ' ')         // collapse multiple spaces to single
+            .replace(/n't/g, ' not')      // expand n't -> not
+            .replace(/'ve/g, ' have')     // expand 've -> have
+            .replace(/'s/g, ' has')       // expand 's -> has (context assumption)
+            .trim();
+    }
+
+    // --- DATA ---
+    const quizData = [
+        { q: "Shakespeare _______ many plays and sonnets.", options: ["has written", "wrote", "was writing", "had written"], correct: 1, explanation: "Shakespeare is dead, so his life is a 'finished time period'. We must use Simple Past." },
+        { q: "I _______ my key. Can you help me look for it?", options: ["lost", "have lost", "did lose", "am losing"], correct: 1, explanation: "This has a result in the present (I don't have the key now). Time is not important." },
+        { q: "She _______ in this company for five years, and she loves it.", options: ["worked", "works", "has worked", "is working"], correct: 2, explanation: "Action started in past and continues (unfinished time). 'Loves it' implies she is still there." },
+        { q: "We _______ the contract yesterday afternoon.", options: ["have signed", "signed", "sign", "were signing"], correct: 1, explanation: "'Yesterday afternoon' is a specific, finished time marker. Simple Past." },
+        { q: "Look! Someone _______ that window.", options: ["broke", "has broken", "breaks", "is breaking"], correct: 1, explanation: "We see the evidence/result now. The exact time of breakage is not mentioned." },
+        { q: "My parents _______ to Paris in 2015.", options: ["have gone", "went", "have been", "did go"], correct: 1, explanation: "2015 is a specific past year. Specific time = Simple Past." },
+        { q: "I _______ three coffees this morning.", options: ["drank", "have drunk", "either", "drink"], correct: 2, explanation: "If it's still morning, Present Perfect. If it's afternoon, Simple Past. 'Either' depends on context." },
+        { q: "_______ you ever _______ octopus?", options: ["Did / eat", "Have / eaten", "Do / eat", "Have / ate"], correct: 1, explanation: "'Ever' asks about life experience up to now. Present Perfect." },
+        { q: "How long _______ Simon?", options: ["do you know", "have you known", "did you know", "are you knowing"], correct: 1, explanation: "'Know' is a state verb. For duration up to now, use Present Perfect." },
+        { q: "When _______ at the airport?", options: ["have you arrived", "did you arrive", "do you arrive", "were you arriving"], correct: 1, explanation: "Questions with 'When' ask for a specific past time. Use Simple Past." },
+        { q: "He _______ the house ten minutes ago.", options: ["has left", "left", "leaves", "was leaving"], correct: 1, explanation: "'Ago' is a definite past time trigger. Simple Past." },
+        { q: "She _______ her homework yet, so she can't go out.", options: ["didn't finish", "hasn't finished", "doesn't finish", "don't finish"], correct: 1, explanation: "'Yet' with a present result indicates Present Perfect." },
+        { q: "I _______ never _______ to Australia.", options: ["did / go", "have / been", "have / gone", "was / going"], correct: 1, explanation: "Life experience. 'Been' means went and came back (experience). 'Gone' means is there now." },
+        { q: "The train _______ just _______.", options: ["has / left", "did / leave", "is / leaving", "was / left"], correct: 0, explanation: "'Just' (very recent past) is a strong signal for Present Perfect." },
+        { q: "I _______ him last week.", options: ["have seen", "saw", "see", "seen"], correct: 1, explanation: "'Last week' is a finished time period." }
+    ];
+
+    const writeData = [
+        { text: "I (not / see) ______ him since last week.", ans: ["haven't seen", "have not seen"], hint: "Negative + Since" },
+        { text: "When (you / buy) ______ that jacket?", ans: ["did you buy"], hint: "Specific time question" },
+        { text: "The lesson (already / start) ______.", ans: ["has already started", "has started already"], hint: "Recent action" },
+        { text: "My grandfather (never / fly) ______ in a plane.", ans: ["has never flown"], hint: "Life experience" },
+        { text: "I (know) ______ Julie for ten years.", ans: ["have known"], hint: "Stative verb + duration" },
+        { text: "I (just / finish) ______ my lunch.", ans: ["have just finished"], hint: "Very recent action" },
+        { text: "She (live) ______ in Rome when she was a child.", ans: ["lived"], hint: "Past period (she is not a child now)" },
+        { text: "They (not / arrive) ______ yet.", ans: ["haven't arrived", "have not arrived"], hint: "Expectation vs Reality" },
+        { text: "Who (you / meet) ______ at the party?", ans: ["did you meet"], hint: "Specific past event" },
+        { text: "I (work) ______ here since 2015.", ans: ["have worked", "have been working"], hint: "Started in past, still here" },
+        { text: "He (go) ______ to the shops. He'll be back soon.", ans: ["has gone"], hint: "Absent now" },
+        { text: "I (read) ______ that book three times.", ans: ["have read"], hint: "Repeated experience" },
+        { text: "The train (leave) ______ five minutes ago.", ans: ["left"], hint: "Definite past time" },
+        { text: "We (buy) ______ a new car last weekend.", ans: ["bought"], hint: "Specific past time" },
+        { text: "How long (you / have) ______ this phone?", ans: ["have you had"], hint: "Duration until now" }
+    ];
+
+    const sortWords = [
+        { text: "Yesterday", type: "past" },
+        { text: "Just", type: "perfect" },
+        { text: "In 1990", type: "past" },
+        { text: "Already", type: "perfect" },
+        { text: "Yet", type: "perfect" },
+        { text: "Last week", type: "past" },
+        { text: "So far", type: "perfect" },
+        { text: "Ago", type: "past" },
+        { text: "When...?", type: "past" },
+        { text: "Lately", type: "perfect" },
+        { text: "The other day", type: "past" },
+        { text: "Up to now", type: "perfect" },
+        { text: "In the 20th Century", type: "past" },
+        { text: "Since Tuesday", type: "perfect" },
+        { text: "Last month", type: "past" }
+    ];
+
+    const transformData = [
+        { lead: "I last saw him in May.", key: "SINCE", end: "May.", ans: ["I haven't seen him since", "I have not seen him since"] },
+        { lead: "She started working here two years ago.", key: "FOR", end: "two years.", ans: ["She has worked here for", "She has been working here for"] },
+        { lead: "It's a long time since we ate out.", key: "NOT", end: "out for a long time.", ans: ["We have not eaten", "We haven't eaten"] },
+        { lead: "This is the best pizza I've ever eaten.", key: "NEVER", end: "such a good pizza.", ans: ["I have never eaten", "I've never eaten"] },
+        { lead: "They got married twenty years ago.", key: "BEEN", end: "married for twenty years.", ans: ["They have been", "They've been"] },
+        { lead: "He went to Spain and is back now.", key: "HAS", end: "to Spain.", ans: ["He has been"] },
+        { lead: "He is in Spain now.", key: "GONE", end: "to Spain.", ans: ["He has gone"] },
+        { lead: "He arrived a moment ago.", key: "JUST", end: "arrived.", ans: ["He has just", "He's just"] },
+        { lead: "She is still doing her homework.", key: "YET", end: "her homework yet.", ans: ["She hasn't finished", "She has not finished"] },
+        { lead: "He has never driven a car before.", key: "TIME", end: "he has driven a car.", ans: ["It is the first time", "It's the first time", "This is the first time"] },
+        { lead: "How long is it since you visited London?", key: "VISIT", end: "London?", ans: ["When did you last visit"] },
+        { lead: "I bought this car a year ago.", key: "HAD", end: "this car for a year.", ans: ["I have had", "I've had"] },
+        { lead: "The last time I ate sushi was in 2019.", key: "EATEN", end: "sushi since 2019.", ans: ["I haven't eaten", "I have not eaten"] },
+        { lead: "The guests are here. They came recently.", key: "ARRIVED", end: ".", ans: ["The guests have just arrived", "The guests have arrived"] },
+        { lead: "It's ages since I saw him.", key: "NOT", end: "him for ages.", ans: ["I have not seen", "I haven't seen"] }
+    ];
+
+    // --- STATE ---
+    let currentScore = 0;
+    let quizIndex = 0;
+    let selectedWord = null;
+
+    // --- INITIALIZATION ---
+    document.addEventListener('DOMContentLoaded', () => {
+        loadQuizQuestion();
+        renderWriteMode();
+        renderTransformMode();
+        renderSortGame();
+        switchTab('learn'); // Rules first
+    });
+
+    function switchTab(tabId) {
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+            btn.classList.remove('bg-indigo-50', 'text-indigo-700', 'font-bold', 'shadow-sm');
+            btn.classList.add('text-slate-600');
+        });
+        const activeBtn = document.getElementById(`btn-${tabId}`);
+        if(activeBtn) {
+            activeBtn.classList.add('bg-indigo-50', 'text-indigo-700', 'font-bold', 'shadow-sm');
+            activeBtn.classList.remove('text-slate-600');
+        }
+
+        ['learn', 'quiz', 'write', 'sort', 'transform'].forEach(id => {
+            const el = document.getElementById(`view-${id}`);
+            if(id === tabId && el) el.classList.remove('hidden');
+            else if(el) el.classList.add('hidden');
+        });
+    }
+
+    function updateGlobalScore(points) {
+        currentScore += points;
+        const scoreEl = document.getElementById('global-score');
+        scoreEl.innerText = currentScore;
+        scoreEl.classList.add('scale-125', 'text-yellow-500');
+        setTimeout(() => scoreEl.classList.remove('scale-125', 'text-yellow-500'), 300);
+    }
+
+    function showToast(msg, type='info') {
+        const toast = document.getElementById('toast');
+        const text = document.getElementById('toast-msg');
+        text.innerText = msg;
+        
+        let colorClass = "bg-slate-800";
+        if(type === 'success') colorClass = "bg-green-600";
+        if(type === 'error') colorClass = "bg-red-600";
+
+        toast.className = `fixed top-20 right-6 text-white px-6 py-4 rounded-xl shadow-2xl transform transition-transform duration-300 -translate-y-48 z-50 flex items-center gap-4 text-lg ${colorClass}`;
+
+        requestAnimationFrame(() => {
+            toast.classList.remove('-translate-y-48');
+            setTimeout(() => toast.classList.add('-translate-y-48'), 3000);
+        });
+    }
+
+    // --- QUIZ LOGIC ---
+    function loadQuizQuestion() {
+        if (quizIndex >= quizData.length) {
+            document.getElementById('quiz-question').innerHTML = "<span class='text-indigo-600'><i class='fas fa-trophy'></i> Quiz Complete!</span>";
+            document.getElementById('quiz-options').innerHTML = `<button onclick='resetQuiz()' class='mt-4 w-full bg-slate-200 py-3 rounded-lg font-bold text-slate-700 touch-target'>Restart Quiz</button>`;
+            return;
+        }
+
+        const q = quizData[quizIndex];
+        document.getElementById('quiz-question').innerText = q.q;
+        document.getElementById('quiz-progress').innerText = `${quizIndex + 1}/${quizData.length}`;
+        document.getElementById('quiz-bar').style.width = `${((quizIndex + 1) / quizData.length) * 100}%`;
+        
+        const optionsContainer = document.getElementById('quiz-options');
+        optionsContainer.innerHTML = '';
+
+        q.options.forEach((opt, idx) => {
+            const btn = document.createElement('button');
+            btn.className = "w-full text-left p-5 rounded-xl border-2 border-slate-200 hover:border-indigo-400 hover:bg-indigo-50 transition-all font-bold text-slate-700 text-lg touch-target active:bg-indigo-100";
+            btn.innerText = opt;
+            btn.onclick = () => checkQuizAnswer(idx, btn);
+            optionsContainer.appendChild(btn);
+        });
+
+        const fb = document.getElementById('quiz-feedback');
+        fb.classList.remove('translate-y-0');
+        fb.classList.add('translate-y-full', 'hidden');
+    }
+
+    function checkQuizAnswer(selectedIdx, btnElement) {
+        const container = document.getElementById('quiz-options');
+        Array.from(container.children).forEach(b => b.disabled = true);
+
+        const currentQ = quizData[quizIndex];
+        const feedbackPanel = document.getElementById('quiz-feedback');
+        const fbTitle = document.getElementById('feedback-title');
+        const fbText = document.getElementById('feedback-text');
+        const fbIcon = document.getElementById('feedback-icon');
+
+        if (selectedIdx === currentQ.correct) {
+            btnElement.classList.add('bg-green-100', 'border-green-500', 'text-green-800', 'correct-anim');
+            fbTitle.innerText = "Correct!";
+            fbTitle.className = "font-bold text-xl text-green-700";
+            fbIcon.innerHTML = "<i class='fas fa-check-circle text-green-500'></i>";
+            updateGlobalScore(10);
+        } else {
+            btnElement.classList.add('bg-red-50', 'border-red-400', 'text-red-800', 'wrong-anim');
+            container.children[currentQ.correct].classList.add('bg-green-50', 'border-green-300', 'text-green-700');
+            fbTitle.innerText = "Not quite...";
+            fbTitle.className = "font-bold text-xl text-red-600";
+            fbIcon.innerHTML = "<i class='fas fa-times-circle text-red-500'></i>";
+        }
+
+        fbText.innerText = currentQ.explanation;
+        feedbackPanel.classList.remove('hidden');
+        setTimeout(() => {
+            feedbackPanel.classList.remove('translate-y-full');
+            feedbackPanel.classList.add('translate-y-0');
+        }, 50);
+    }
+
+    function nextQuizQuestion() {
+        quizIndex++;
+        loadQuizQuestion();
+    }
+
+    function resetQuiz() {
+        quizIndex = 0;
+        loadQuizQuestion();
+    }
+
+    // --- WRITE LOGIC ---
+    function renderWriteMode() {
+        const container = document.getElementById('write-container');
+        container.innerHTML = '';
+        writeData.forEach((item, index) => {
+            const div = document.createElement('div');
+            div.className = "pb-8 border-b border-slate-100 last:border-0";
+            div.innerHTML = `
+                <div class="mb-3 text-xl text-slate-700 font-medium">${item.text}</div>
+                <div class="flex gap-3 flex-col sm:flex-row">
+                    <input type="text" id="input-write-${index}" placeholder="Type here..." class="flex-1 p-4 text-lg border-2 border-slate-300 rounded-xl focus:ring-4 focus:ring-indigo-100 focus:border-indigo-500 outline-none transition-all">
+                    <button onclick="checkWriteAnswer(${index})" class="bg-indigo-600 text-white px-8 py-4 rounded-xl hover:bg-indigo-700 font-bold shadow-md active:scale-95 transition-transform touch-target">Check</button>
+                    <button onclick="revealWriteAnswer(${index})" class="bg-yellow-500 text-white px-4 py-4 rounded-xl hover:bg-yellow-600 font-bold shadow-md active:scale-95 transition-transform touch-target"><i class="fas fa-eye"></i></button>
+                </div>
+                <div id="feedback-write-${index}" class="mt-3 text-base hidden font-bold"></div>
+                <div class="mt-2 text-sm text-slate-400"><i class="fas fa-info-circle"></i> Hint: ${item.hint}</div>
+            `;
+            container.appendChild(div);
+        });
+    }
+
+    function checkWriteAnswer(index) {
+        const input = document.getElementById(`input-write-${index}`);
+        const feedback = document.getElementById(`feedback-write-${index}`);
+        const userVal = input.value;
+        const correctAnswers = writeData[index].ans;
+
+        feedback.classList.remove('hidden');
+
+        const isCorrect = correctAnswers.some(ans => normalizeAnswer(userVal) === normalizeAnswer(ans));
+
+        if (isCorrect) {
+            feedback.innerHTML = `<span class="text-green-600"><i class="fas fa-check"></i> Correct!</span>`;
+            input.classList.remove('border-slate-300', 'border-red-300', 'bg-red-50');
+            input.classList.add('border-green-500', 'bg-green-50');
+            if(!input.dataset.solved) {
+                updateGlobalScore(15);
+                input.dataset.solved = "true";
+                input.disabled = true;
+            }
+        } else {
+            feedback.innerHTML = `<span class="text-red-500"><i class="fas fa-times"></i> Try again.</span>`;
+            input.classList.add('border-red-300', 'bg-red-50', 'wrong-anim');
+            setTimeout(() => input.classList.remove('wrong-anim'), 500);
+        }
+    }
+
+    function revealWriteAnswer(index) {
+        const input = document.getElementById(`input-write-${index}`);
+        if (input.value.trim().length === 0) {
+            showToast("Please try to answer first!", "error");
+            return;
+        }
+        input.value = writeData[index].ans[0];
+        input.classList.add('bg-yellow-100', 'border-yellow-500', 'text-yellow-800');
+        input.disabled = true;
+    }
+
+    function resetWriteMode() { renderWriteMode(); }
+
+    // --- TRANSFORM LOGIC ---
+    function renderTransformMode() {
+        const container = document.getElementById('transform-container');
+        container.innerHTML = '';
+        transformData.forEach((item, index) => {
+            const div = document.createElement('div');
+            div.className = "p-6 bg-slate-50 rounded-xl border border-slate-200";
+            div.innerHTML = `
+                <div class="mb-4 text-slate-800 font-bold text-lg">${index + 1}. ${item.lead}</div>
+                <div class="flex flex-col sm:flex-row items-center gap-4 mb-4">
+                    <span class="font-bold text-slate-400 text-sm">Target:</span>
+                    <span class="font-bold text-indigo-700 bg-indigo-100 px-4 py-2 rounded-lg tracking-wider text-lg">${item.key}</span>
+                </div>
+                <div class="flex items-center gap-3 flex-wrap">
+                    <span class="text-slate-600 text-lg">${item.lead.split(' ')[0]} ... </span>
+                    <input type="text" id="input-trans-${index}" class="flex-1 min-w-[200px] p-3 text-lg border-2 border-slate-300 rounded-lg focus:ring-4 focus:ring-indigo-100 focus:border-indigo-500 outline-none" placeholder="2-5 words">
+                    <span class="text-slate-600 text-lg">... ${item.end}</span>
+                </div>
+                <div class="flex justify-between items-center mt-4">
+                    <div id="feedback-trans-${index}" class="text-base font-bold min-h-[24px]"></div>
+                    <div class="flex gap-2">
+                        <button onclick="checkTransform(${index})" class="bg-indigo-600 text-white px-6 py-2 rounded-lg hover:bg-indigo-700 text-lg font-bold shadow-md touch-target">Check</button>
+                        <button onclick="revealTransform(${index})" class="bg-yellow-500 text-white px-4 py-2 rounded-lg hover:bg-yellow-600 shadow-md touch-target"><i class="fas fa-eye"></i></button>
+                    </div>
+                </div>
+            `;
+            container.appendChild(div);
+        });
+    }
+
+    function checkTransform(index) {
+        const input = document.getElementById(`input-trans-${index}`);
+        const feedback = document.getElementById(`feedback-trans-${index}`);
+        const userVal = input.value;
+        const correctAnswers = transformData[index].ans;
+        const wordCount = userVal.trim().split(/\s+/).length;
+        
+        if (wordCount < 2 || wordCount > 5) {
+            feedback.innerHTML = `<span class="text-orange-500">Must use 2-5 words! (Used ${wordCount})</span>`;
+            return;
+        }
+
+        const isCorrect = correctAnswers.some(ans => normalizeAnswer(userVal) === normalizeAnswer(ans));
+
+        if (isCorrect) {
+            feedback.innerHTML = `<span class="text-green-600"><i class="fas fa-check"></i> Correct!</span>`;
+            input.classList.add('border-green-500', 'bg-green-50');
+            if(!input.dataset.solved) {
+                updateGlobalScore(20);
+                input.dataset.solved = "true";
+                input.disabled = true;
+            }
+        } else {
+            feedback.innerHTML = `<span class="text-red-500"><i class="fas fa-times"></i> Incorrect.</span>`;
+            input.classList.add('wrong-anim');
+            setTimeout(() => input.classList.remove('wrong-anim'), 500);
+        }
+    }
+
+    function revealTransform(index) {
+        const input = document.getElementById(`input-trans-${index}`);
+        if (input.value.trim().length === 0) {
+            showToast("Please try to answer first!", "error");
+            return;
+        }
+        input.value = transformData[index].ans[0];
+        input.classList.add('bg-yellow-100', 'border-yellow-500', 'text-yellow-800');
+        input.disabled = true;
+    }
+
+    // --- SORT LOGIC ---
+    function renderSortGame() {
+        remainingSortWords = [...sortWords];
+        remainingSortWords.sort(() => Math.random() - 0.5);
+        
+        const bank = document.getElementById('word-bank');
+        bank.innerHTML = '';
+        document.getElementById('container-past').innerHTML = '';
+        document.getElementById('container-perfect').innerHTML = '';
+        document.getElementById('sort-success').classList.add('hidden');
+
+        remainingSortWords.forEach(wordObj => {
+            const span = createWordChip(wordObj);
+            bank.appendChild(span);
+        });
+    }
+
+    function createWordChip(wordObj) {
+        const span = document.createElement('span');
+        span.className = "cursor-pointer bg-white border-2 border-slate-300 px-5 py-3 rounded-full text-lg font-bold hover:bg-indigo-50 hover:border-indigo-300 shadow-sm transition-all select-none touch-target inline-flex items-center";
+        span.innerText = wordObj.text;
+        span.dataset.type = wordObj.type;
+        span.dataset.word = wordObj.text;
+        span.onclick = (e) => { e.stopPropagation(); selectWordForSorting(span); };
+        return span;
+    }
+
+    function selectWordForSorting(el) {
+        document.querySelectorAll('#word-bank span').forEach(s => s.classList.remove('ring-4', 'ring-indigo-500', 'bg-indigo-100', 'scale-110'));
+        if (selectedWord === el) { selectedWord = null; return; }
+        selectedWord = el;
+        el.classList.add('ring-4', 'ring-indigo-500', 'bg-indigo-100', 'scale-110');
+        showToast(`Selected "${el.innerText}"`);
+    }
+
+    function handleBucketClick(bucketType) {
+        if (!selectedWord) { showToast("Select a word first!", "error"); return; }
+        const correctType = selectedWord.dataset.type;
+
+        if (correctType === bucketType) {
+            const container = document.getElementById(`container-${bucketType}`);
+            const pill = document.createElement('div');
+            pill.className = bucketType === 'past' 
+                ? "bg-blue-100 text-blue-800 px-4 py-2 rounded-lg text-sm font-bold border border-blue-200 mb-2 mr-2 inline-block shadow-sm"
+                : "bg-emerald-100 text-emerald-800 px-4 py-2 rounded-lg text-sm font-bold border border-emerald-200 mb-2 mr-2 inline-block shadow-sm";
+            pill.innerText = selectedWord.dataset.word;
+            container.appendChild(pill);
+            selectedWord.remove();
+            selectedWord = null;
+            updateGlobalScore(5);
+            showToast("Correct!", "success");
+
+            if (document.getElementById('word-bank').children.length === 0) {
+                document.getElementById('sort-success').classList.remove('hidden');
+                updateGlobalScore(20);
+            }
+        } else {
+            showToast("Wrong category!", "error");
+            selectedWord.classList.add('wrong-anim');
+            setTimeout(() => selectedWord.classList.remove('wrong-anim'), 500);
+        }
+    }
+</script>
+</body>
+</html>
